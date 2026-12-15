@@ -8,7 +8,9 @@
    A tool never frames itself: two copies of one tool in one tab would write one roster over the
    other. The hub registers nothing, so all three tabs are frames there. Signoff PL registers a tab of
    its own (label given to register), which is drawn first and only in PL: PL's People & access across
-   every tool's people list (2026-11-08).
+   every tool's people list (2026-11-08). Loom's tab (2026-12-15) is who is on each Loom customer project:
+   Loom draws it natively, and elsewhere it frames loom/people.html (a tab's `src`). Loom opens the sheet
+   with { only: true } for someone who isn't staff, showing just its tab.
 
    Hosts: any element with data-people-open opens the sheet (the hub and PL sidebars); the
    engine's data-act="people" calls SignoffPeople.open(). ?page=people opens it on load (the
@@ -19,8 +21,12 @@
   var TOOLS = [
     { id: 'ee_design_review', label: 'Signoff EE', sub: 'Boards' },
     { id: 'me_design_review', label: 'Signoff ME', sub: 'Parts' },
-    { id: 'fw_design_review', label: 'Signoff FW', sub: 'Firmware' }
+    { id: 'fw_design_review', label: 'Signoff FW', sub: 'Firmware' },
+    // Loom's customer projects (2026-12-15): their people, from Loom's own small page (loom/people.html).
+    { id: 'loom', label: 'Loom', sub: 'Customer projects', src: '../loom/people.html?embed=1' }
   ];
+  var only = '';       // open(id, { only: true }): the sheet shows just that tab (Loom, for someone who isn't staff)
+  function tabs() { return only ? TOOLS.filter(function (t) { return t.id === only; }) : TOOLS; }
   var TAB_KEY = 'signoff.people.tab';
   var EMBEDDED = /[?&]embed=1\b/.test(location.search) && window.parent !== window;
   var host = null;     // { id, draw(el), changed() } of the review tool this page is, if any
@@ -35,7 +41,7 @@
 
   function show(id) {
     if (!wrap) return;
-    tab = known(id) ? id : TOOLS[0].id;
+    tab = known(id) && (!only || id === only) ? id : tabs()[0].id;
     remember(tab);
     wrap.querySelectorAll('.people-tabs button').forEach(function (b) {
       var on = b.dataset.tool === tab;
@@ -52,14 +58,15 @@
       if (!(host && host.id === tab)) {
         // Frames stay loaded while the sheet is open, so switching tabs back is instant.
         var f = document.createElement('iframe');
-        f.title = 'People & access in ' + TOOLS.filter(function (t) { return t.id === tab; })[0].label;
+        var def = TOOLS.filter(function (t) { return t.id === tab; })[0];
+        f.title = 'People & access in ' + def.label;
         // Hidden until it has loaded: the tool hides its sidebar only once its app.js runs (html.embed),
         // so a first, uncached load would flash the tool's sidebar before its People page.
         f.style.visibility = 'hidden';
         var reveal = function () { f.style.visibility = ''; };
         f.addEventListener('load', reveal);
         setTimeout(reveal, 6000);   // never stay blank if load doesn't fire
-        f.src = '../' + tab + '/index.html?page=people&embed=1';
+        f.src = def.src || '../' + tab + '/index.html?page=people&embed=1';
         p.classList.add('framed');
         p.appendChild(f);
       }
@@ -68,15 +75,18 @@
     notify();
   }
 
-  function open(id) {
+  function open(id, o) {
     if (EMBEDDED) return;
+    var want = o && o.only && known(id) ? id : '';
+    if (wrap && want !== only) close();   // its tabs change
+    only = want;
     if (!wrap) {
       wrap = document.createElement('div');
       wrap.className = 'people-wrap';
       wrap.id = 'people-pop';
       wrap.innerHTML = '<div class="people-pop" role="dialog" aria-modal="true" aria-label="People and access">' +
         '<div class="people-head"><h2>People &amp; access</h2>' +
-        '<div class="seg people-tabs" role="tablist">' + TOOLS.map(function (t) {
+        '<div class="seg people-tabs" role="tablist"' + (only ? ' hidden' : '') + '>' + tabs().map(function (t) {
           return '<button type="button" role="tab" data-tool="' + t.id + '" title="' + t.label + ' (' + t.sub.toLowerCase() + ')">' + t.label + '</button>';
         }).join('') + '</div>' +
         '<button type="button" class="icon-btn people-close" aria-label="Close" title="Close (Esc)">' +

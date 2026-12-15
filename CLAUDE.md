@@ -21,7 +21,8 @@ and `assets/hub.css`. It links by relative path to the sibling tool folders: `ee
 - **`auth.html`** is where GitHub returns after Sign in with GitHub (`assets/auth-page.js`; `docs/sign-in.md`).
   `stamp_version.py` stamps it with `index.html`. `lab/signin.html` is the sign-in lab (localhost only).
 - **People & access** (FTEs only) opens `assets/people.js`'s sheet over the hub, with the EE, ME,
-  and FW People pages framed (see `../CLAUDE.md`). EE, ME, FW, and PL load the same file. `hub.js` copies the
+  and FW People pages framed (see `../CLAUDE.md`), and Loom's customer projects (2026-12-15: a tab whose `src` is
+  `loom/people.html`; Loom draws it itself, and `open('loom', { only: true })` shows only that tab). EE, ME, FW, and PL load the same file. `hub.js` copies the
   engine's `model.tokenTag`; keep it identical.
 - **No top bar** (Chris, 2026-11-13): `#toolbar` is zero height in `hub.css`; it holds only floating round
   buttons, the ⋯ menu (`tickets.js`) at the top right and the show-sidebar button at the top left when the
